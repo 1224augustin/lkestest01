@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>新北市國小教師員額與排課節數計算器</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #f0ede8;
+    --surface: #faf8f5;
+    --surface-2: #fff;
+    --border: #ddd8d0;
+    --border-strong: #b8b0a4;
+    --text-primary: #1a1814;
+    --text-secondary: #5a5650;
+    --text-muted: #8a8480;
+    --accent: #1a5c8a;
+    --accent-light: #e8f2f9;
+    --accent-mid: #4a8cba;
+    --warn: #c0392b;
+    --warn-light: #fdf0ef;
+    --ok: #1e7e4a;
+    --ok-light: #edf7f2;
+    --gold: #b8860b;
+    --gold-light: #fef9e7;
+    --shadow: 0 2px 12px rgba(0,0,0,0.07);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.10);
+    --radius: 10px;
+    --radius-lg: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--accent);
+    color: #fff;
+    padding: 28px 40px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 18px,
+      rgba(255,255,255,0.04) 18px,
+      rgba(255,255,255,0.04) 36px
+    );
+  }
+  header .inner {
+    position: relative;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+  header .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .08em;
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.30);
+    border-radius: 4px;
+    padding: 3px 10px;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  header h1 {
+    font-size: clamp(18px, 3vw, 26px);
+    font-weight: 700;
+    letter-spacing: .02em;
+    line-height: 1.3;
+  }
+  header p {
+    margin-top: 6px;
+    font-size: 13px;
+    opacity: .75;
+    font-weight: 300;
+  }
+
+  /* ── Layout ── */
+  .container {
+    max-width: 960px;
+    margin: 32px auto;
+    padding: 0 20px 60px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 700px) {
+    .container { grid-template-columns: 1fr; }
+  }
+
+  /* ── Card ── */
+  .card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 16px 20px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+  }
+  .card-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .card-icon.blue  { background: var(--accent-light); }
+  .card-icon.gold  { background: var(--gold-light); }
+  .card-icon.green { background: var(--ok-light); }
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: .02em;
+  }
+  .card-body { padding: 20px; }
+
+  /* ── Grade grid ── */
+  .grade-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    letter-spacing: .03em;
+  }
+  input[type="number"], select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1.5px solid var(--border);
+    border-radius: 7px;
+    font-size: 14px;
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    color: var(--text-primary);
+    background: var(--surface);
+    transition: border-color .15s, box-shadow .15s;
+    outline: none;
+    appearance: none;
+  }
+  input[type="number"]:focus, select:focus {
+    border-color: var(--accent-mid);
+    box-shadow: 0 0 0 3px rgba(74,140,186,0.15);
+    background: #fff;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { opacity: .6; }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 16px 0;
+  }
+
+  .admin-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  select {
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235a5650' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 28px;
+  }
+
+  /* ── Calculate button ── */
+  .btn-calc {
+    grid-column: 1 / -1;
+    width: 100%;
+    padding: 14px 24px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    cursor: pointer;
+    transition: background .15s, transform .1s, box-shadow .15s;
+    box-shadow: 0 4px 14px rgba(26,92,138,0.35);
+  }
+  .btn-calc:hover {
+    background: #15487a;
+    box-shadow: 0 6px 20px rgba(26,92,138,0.45);
+  }
+  .btn-calc:active { transform: translateY(1px); }
+
+  /* ── Results section ── */
+  .results-section {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  @media (max-width: 700px) {
+    .results-section { grid-template-columns: 1fr; }
+    .btn-calc { grid-column: 1; }
+  }
+
+  /* ── Stat card ── */
+  .stat-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity .35s ease, transform .35s ease;
+  }
+  .stat-card.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .stat-card .stat-label {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  .stat-card .stat-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 28px;
+    font-weight: 500;
+    color: var(--text-primary);
+    line-height: 1;
+  }
+  .stat-card .stat-unit {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text-secondary);
+    margin-left: 4px;
+  }
+  .stat-card .stat-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .stat-card.accent  { border-top: 3px solid var(--accent); }
+  .stat-card.gold    { border-top: 3px solid var(--gold); }
+  .stat-card.neutral { border-top: 3px solid var(--border-strong); }
+
+  /* ── Main result card ── */
+  .result-main {
+    grid-column: 1 / -1;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity .4s ease .2s, transform .4s ease .2s;
+  }
+  .result-main.visible { opacity: 1; transform: translateY(0); }
+
+  .result-main-header {
+    padding: 18px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .result-main-header h3 {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: .03em;
+  }
+
+  .result-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .result-table td {
+    padding: 11px 24px;
+    font-size: 13.5px;
+    border-bottom: 1px solid var(--border);
+  }
+  .result-table tr:last-child td { border-bottom: none; }
+  .result-table .td-label {
+    color: var(--text-secondary);
+    width: 55%;
+    font-weight: 400;
+  }
+  .result-table .td-value {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    text-align: right;
+    color: var(--text-primary);
+  }
+  .result-table tr:hover td { background: var(--surface); }
+  .result-table .row-sub td {
+    background: var(--surface);
+    font-size: 12.5px;
+  }
+  .result-table .row-sub .td-label {
+    padding-left: 40px;
+    color: var(--text-muted);
+  }
+
+  /* ── Key result banner ── */
+  .key-result {
+    grid-column: 1 / -1;
+    border-radius: var(--radius-lg);
+    padding: 22px 28px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity .4s ease .35s, transform .4s ease .35s;
+  }
+  .key-result.visible { opacity: 1; transform: translateY(0); }
+  .key-result.warn { background: var(--warn-light); border: 1.5px solid #e8a09a; }
+  .key-result.ok   { background: var(--ok-light);   border: 1.5px solid #86c9a4; }
+
+  .key-result .kr-icon {
+    font-size: 36px;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+  .key-result .kr-content { flex: 1; }
+  .key-result .kr-label {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    opacity: .7;
+    margin-bottom: 4px;
+  }
+  .key-result .kr-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 40px;
+    font-weight: 500;
+    line-height: 1;
+  }
+  .key-result.warn .kr-value { color: var(--warn); }
+  .key-result.ok   .kr-value { color: var(--ok); }
+  .key-result .kr-msg {
+    font-size: 14px;
+    font-weight: 500;
+    margin-top: 6px;
+  }
+  .key-result.warn .kr-msg { color: var(--warn); }
+  .key-result.ok   .kr-msg { color: var(--ok); }
+  .key-result .kr-detail {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-top: 3px;
+  }
+
+  /* hidden until calculated */
+  #results { display: none; }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  .input-span-2 { grid-column: span 2; }
+  .input-span-full { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="inner">
+    <span class="badge">新北市教育局 ／ 國民小學</span>
+    <h1>教師員額與排課節數計算器</h1>
+    <p>依據課程綱要節數規定及教師員額設置辦法試算全校員額配置與科任負擔</p>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- 年級班級數 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon blue">🏫</div>
+      <span class="card-title">各年級班級數</span>
+    </div>
+    <div class="card-body">
+      <div class="grade-grid">
+        <div class="input-group">
+          <label>一年級（班）</label>
+          <input type="number" id="g1" min="0" max="30" value="4">
+        </div>
+        <div class="input-group">
+          <label>二年級（班）</label>
+          <input type="number" id="g2" min="0" max="30" value="4">
+        </div>
+        <div class="input-group">
+          <label>三年級（班）</label>
+          <input type="number" id="g3" min="0" max="30" value="4">
+        </div>
+        <div class="input-group">
+          <label>四年級（班）</label>
+          <input type="number" id="g4" min="0" max="30" value="4">
+        </div>
+        <div class="input-group">
+          <label>五年級（班）</label>
+          <input type="number" id="g5" min="0" max="30" value="4">
+        </div>
+        <div class="input-group">
+          <label>六年級（班）</label>
+          <input type="number" id="g6" min="0" max="30" value="4">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 行政編制與參數 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon gold">⚙️</div>
+      <span class="card-title">行政編制與參數設定</span>
+    </div>
+    <div class="card-body">
+      <p class="section-title">行政人員</p>
+      <div class="admin-grid">
+        <div class="input-group">
+          <label>主任人數（人）</label>
+          <input type="number" id="principal" min="0" max="20" value="4">
+        </div>
+        <div class="input-group">
+          <label>組長人數（人）</label>
+          <input type="number" id="director" min="0" max="30" value="8">
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <p class="section-title">員額調整</p>
+      <div class="admin-grid">
+        <div class="input-group input-span-2">
+          <label>外加合理教師員額（人）</label>
+          <input type="number" id="extra" min="0" max="30" value="0">
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <p class="section-title">授課節數設定</p>
+      <div class="admin-grid">
+        <div class="input-group input-span-2">
+          <label>導師每週授課節數</label>
+          <select id="homeroom_hrs">
+            <option value="15" selected>15 節（常態）</option>
+            <option value="16">16 節</option>
+            <option value="14">14 節</option>
+            <option value="13">13 節</option>
+            <option value="12">12 節</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 計算按鈕 -->
+  <button class="btn-calc" onclick="calculate()">▶ 開始計算</button>
+
+  <!-- 結果區 -->
+  <div id="results" style="display:contents">
+
+    <!-- 三欄統計 -->
+    <div class="results-section">
+      <div class="stat-card accent" id="sc-total-class">
+        <div class="stat-label">全校總班級數</div>
+        <div class="stat-value"><span id="r-total-class">—</span><span class="stat-unit">班</span></div>
+        <div class="stat-desc">一至六年級合計</div>
+      </div>
+      <div class="stat-card gold" id="sc-legal-quota">
+        <div class="stat-label">法定教師員額</div>
+        <div class="stat-value"><span id="r-legal-quota">—</span><span class="stat-unit">人</span></div>
+        <div class="stat-desc">班級數 × 1.75（四捨五入）</div>
+      </div>
+      <div class="stat-card neutral" id="sc-subject-total">
+        <div class="stat-label">可用科任教師總數</div>
+        <div class="stat-value"><span id="r-subject-total">—</span><span class="stat-unit">人</span></div>
+        <div class="stat-desc">含外加合理員額</div>
+      </div>
+    </div>
+
+    <!-- 員額明細表 -->
+    <div class="result-main" id="rm-staffing">
+      <div class="result-main-header">
+        <h3>👥 員額編制明細</h3>
+      </div>
+      <table class="result-table">
+        <tr>
+          <td class="td-label">全校總班級數</td>
+          <td class="td-value"><span id="t-total-class">—</span> 班</td>
+        </tr>
+        <tr>
+          <td class="td-label">法定普通班教師員額</td>
+          <td class="td-value"><span id="t-legal-quota">—</span> 人</td>
+        </tr>
+        <tr class="row-sub">
+          <td class="td-label">└ 導師（每班1名）</td>
+          <td class="td-value"><span id="t-homeroom">—</span> 人</td>
+        </tr>
+        <tr class="row-sub">
+          <td class="td-label">└ 主任</td>
+          <td class="td-value"><span id="t-principal">—</span> 人</td>
+        </tr>
+        <tr class="row-sub">
+          <td class="td-label">└ 組長</td>
+          <td class="td-value"><span id="t-director">—</span> 人</td>
+        </tr>
+        <tr class="row-sub">
+          <td class="td-label">└ 法定科任教師人數</td>
+          <td class="td-value"><span id="t-subject-legal">—</span> 人</td>
+        </tr>
+        <tr>
+          <td class="td-label">外加合理教師員額</td>
+          <td class="td-value"><span id="t-extra">—</span> 人</td>
+        </tr>
+        <tr>
+          <td class="td-label" style="font-weight:600">總科任教師人數（含外加）</td>
+          <td class="td-value" style="font-weight:700"><span id="t-subject-total">—</span> 人</td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- 節數明細表 -->
+    <div class="result-main" id="rm-hours" style="transition-delay:.25s">
+      <div class="result-main-header">
+        <h3>📅 全校節數分配明細</h3>
+      </div>
+      <table class="result-table">
+        <tr>
+          <td class="td-label">一、二年級總需求節數</td>
+          <td class="td-value"><span id="t-hrs-12">—</span> 節</td>
+        </tr>
+        <tr>
+          <td class="td-label">三、四年級總需求節數</td>
+          <td class="td-value"><span id="t-hrs-34">—</span> 節</td>
+        </tr>
+        <tr>
+          <td class="td-label">五、六年級總需求節數</td>
+          <td class="td-value"><span id="t-hrs-56">—</span> 節</td>
+        </tr>
+        <tr>
+          <td class="td-label" style="font-weight:600">全校每週總排課需求</td>
+          <td class="td-value" style="font-weight:700"><span id="t-hrs-total">—</span> 節</td>
+        </tr>
+        <tr class="row-sub">
+          <td class="td-label">└ 主任節數（×2節）</td>
+          <td class="td-value"><span id="t-hrs-principal">—</span> 節</td>
+        </tr>
+        <tr class="row-sub">
+          <td class="td-label">└ 組長節數（×8節）</td>
+          <td class="td-value"><span id="t-hrs-director">—</span> 節</td>
+        </tr>
+        <tr class="row-sub">
+          <td class="td-label">└ 導師節數（×<span id="t-homeroom-hrs-label">15</span>節）</td>
+          <td class="td-value"><span id="t-hrs-homeroom">—</span> 節</td>
+        </tr>
+        <tr>
+          <td class="td-label" style="font-weight:600">行政與導師已分配節數</td>
+          <td class="td-value" style="font-weight:700"><span id="t-hrs-allocated">—</span> 節</td>
+        </tr>
+        <tr>
+          <td class="td-label" style="font-weight:600;color:var(--accent)">剩餘須由科任負擔節數</td>
+          <td class="td-value" style="font-weight:700;color:var(--accent)"><span id="t-hrs-subject">—</span> 節</td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- 關鍵分析結果 -->
+    <div class="key-result" id="key-result">
+      <div class="kr-icon" id="kr-icon">—</div>
+      <div class="kr-content">
+        <div class="kr-label">科任教師平均每週授課節數</div>
+        <div class="kr-value"><span id="kr-value">—</span> <span style="font-size:18px;opacity:.6">節</span></div>
+        <div class="kr-msg" id="kr-msg">—</div>
+        <div class="kr-detail" id="kr-detail">—</div>
+      </div>
+    </div>
+
+  </div><!-- /results -->
+</div><!-- /container -->
+
+<script>
+function v(id) {
+  return parseInt(document.getElementById(id).value) || 0;
+}
+function set(id, val) {
+  document.getElementById(id).textContent = val;
+}
+function show(el) {
+  el.style.display = '';
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('visible')));
+}
+
+function calculate() {
+  const g1 = v('g1'), g2 = v('g2'), g3 = v('g3'),
+        g4 = v('g4'), g5 = v('g5'), g6 = v('g6');
+  const principal = v('principal');
+  const director  = v('director');
+  const extra     = v('extra');
+  const homeroomHrs = parseInt(document.getElementById('homeroom_hrs').value);
+
+  // 1. 總班級數
+  const totalClass = g1+g2+g3+g4+g5+g6;
+
+  // 2. 法定員額
+  const legalQuota = Math.round(totalClass * 1.75);
+
+  // 3. 導師
+  const homeroom = totalClass;
+
+  // 4. 法定科任
+  const subjectLegal = legalQuota - homeroom - principal - director;
+
+  // 5. 總科任
+  const subjectTotal = subjectLegal + extra;
+
+  // 6. 節數
+  const hrs12 = (g1 + g2) * 23;
+  const hrs34 = (g3 + g4) * 29;
+  const hrs56 = (g5 + g6) * 32;
+  const hrsTotal = hrs12 + hrs34 + hrs56;
+
+  // 7. 已分配
+  const hrsPrincipal = principal * 2;
+  const hrsDirector  = director  * 8;
+  const hrsHomeroom  = homeroom  * homeroomHrs;
+  const hrsAllocated = hrsPrincipal + hrsDirector + hrsHomeroom;
+
+  // 8. 科任負擔
+  const hrsSubject = hrsTotal - hrsAllocated;
+  const avgSubject = subjectTotal > 0 ? (hrsSubject / subjectTotal) : 0;
+
+  // ── 填入結果 ──
+  set('r-total-class',   totalClass);
+  set('r-legal-quota',   legalQuota);
+  set('r-subject-total', subjectTotal);
+
+  set('t-total-class',    totalClass);
+  set('t-legal-quota',    legalQuota);
+  set('t-homeroom',       homeroom);
+  set('t-principal',      principal);
+  set('t-director',       director);
+  set('t-subject-legal',  subjectLegal);
+  set('t-extra',          extra);
+  set('t-subject-total',  subjectTotal);
+
+  set('t-hrs-12',          hrs12);
+  set('t-hrs-34',          hrs34);
+  set('t-hrs-56',          hrs56);
+  set('t-hrs-total',       hrsTotal);
+  set('t-hrs-principal',   hrsPrincipal);
+  set('t-hrs-director',    hrsDirector);
+  set('t-homeroom-hrs-label', homeroomHrs);
+  set('t-hrs-homeroom',    hrsHomeroom);
+  set('t-hrs-allocated',   hrsAllocated);
+  set('t-hrs-subject',     hrsSubject);
+
+  set('kr-value', avgSubject.toFixed(2));
+
+  const kr = document.getElementById('key-result');
+  const krIcon = document.getElementById('kr-icon');
+  const krMsg  = document.getElementById('kr-msg');
+  const krDetail = document.getElementById('kr-detail');
+
+  if (avgSubject > 20) {
+    kr.className = 'key-result warn';
+    krIcon.textContent = '⚠️';
+    krMsg.textContent  = '科任平均負擔偏重，需安排超鐘點';
+    krDetail.textContent = `每位科任教師每週平均需承擔 ${avgSubject.toFixed(2)} 節，超過20節上限，建議檢視員額或調整導師授課節數。`;
+  } else {
+    kr.className = 'key-result ok';
+    krIcon.textContent = '✅';
+    krMsg.textContent  = '科任負擔在標準範圍內';
+    krDetail.textContent = `每位科任教師每週平均承擔 ${avgSubject.toFixed(2)} 節，符合正常排課範圍（20節以內）。`;
+  }
+
+  // 顯示結果
+  const resultsEl = document.getElementById('results');
+  resultsEl.style.display = 'contents';
+
+  const cards = [
+    ...document.querySelectorAll('.stat-card'),
+    document.getElementById('rm-staffing'),
+    document.getElementById('rm-hours'),
+    document.getElementById('key-result'),
+  ];
+  cards.forEach((el, i) => {
+    el.classList.remove('visible');
+    setTimeout(() => el.classList.add('visible'), i * 60);
+  });
+}
+
+// 初始計算
+calculate();
+</script>
+</body>
+</html>
